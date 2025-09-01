@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Message {
+  id          Int      @id @default(autoincrement())
+  senderId    Int
+  receiverId  Int
+  content     String
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
+
+model Friendship {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  friendId   Int
+  status     String   @default("pending")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User     @relation("UserSent", fields: [userId], references: [id])
+  friend     User     @relation("UserReceived", fields: [friendId], references: [id])
+
+  @@unique([userId, friendId])
+}
+
+model User {
+  id                 Int          @id @default(autoincrement())
+  name               String
+  phone              String       @unique
+  email              String?      @unique
+  passwordHash       String
+  avatarUrl          String?
+  createdAt          DateTime     @default(now())
+  lastOnline         DateTime     @default(now())
+
+  sentMessages       Message[]    @relation("SentMessages")
+  receivedMessages   Message[]    @relation("ReceivedMessages")
+
+  sentRequests       Friendship[] @relation("UserSent")
+  receivedRequests   Friendship[] @relation("UserReceived")
+
+  callsMade          CallHistory[] @relation("CallCaller")
+  callsReceived      CallHistory[] @relation("CallReceiver")
+}
+
+
+model CallHistory {
+  id          Int      @id @default(autoincrement())
+  callerId    Int
+  receiverId  Int
+  callType    String
+  status      String
+  startTime   DateTime?
+  endTime     DateTime?
+  createdAt   DateTime @default(now())
+
+  caller      User     @relation("CallCaller", fields: [callerId], references: [id])
+  receiver    User     @relation("CallReceiver", fields: [receiverId], references: [id])
+}
